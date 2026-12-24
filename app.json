@@ -1,0 +1,58 @@
+{
+  "expo": {
+    "name": "Flurry",
+    "slug": "flurry",
+    "scheme": "flurry",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#05060c",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.babayev.flurry",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "dev.babayev.flurry",
+      "adaptiveIcon": {
+        "backgroundColor": "#05060c",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "Flurry",
+      "backgroundColor": "#05060c"
+    },
+    "plugins": [
+      "react-native-webgpu",
+      "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Flurry uses motion so you can shake the snow globe."
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#05060c"
+        }
+      ],
+      "expo-asset"
+    ],
+    "experiments": {
+      "baseUrl": "/flurry"
+    }
+  }
+}
