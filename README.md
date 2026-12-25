@@ -32,7 +32,7 @@ npx expo run:ios --device    # or: npx expo run:android --device
 npm run web                  # in a browser with WebGPU; press space to shake
 ```
 
-Tested on an iPhone 14 Pro and in Chromium. Android should work but has not been tested yet; reports are welcome.
+Tested on an iPhone 14 Pro, in Safari and in Chromium. Android should work but has not been tested yet; reports are welcome.
 
 ## How it works
 

@@ -12,8 +12,7 @@ const HOLD_MS = 260;
 const QUALITY = [[3, 0.46], [2.7, 0.46], [2.4, 0.45], [2, 0.45], [1.6, 0.44], [1.25, 0.42]] as const;
 const WEB = Platform.OS === 'web';
 const WEB_QUALITY = [[2, 0.45], [1.6, 0.44], [1.25, 0.42], [1, 0.42], [0.8, 0.42]] as const;
-// ms from sending a frame to its end. The start is stricter, so a heavier world does not change the quality later.
-const HEAVY = { start: 10, later: 13 };
+const HEAVY = 0.12; // the part of the frames a browser may miss because the graphics chip is still busy
 const REST = 60; // frames after a pause that are not judged: the graphics chip has to wake up first
 
 type Props = { onReady: () => void; onPlay: () => void; onError: (message: string) => void };
@@ -52,30 +51,34 @@ export function Globe({ onReady, onPlay, onError }: Props) {
       let slow = 0;
       let count = 0;
 
-      let open = !WEB, waiting = 0, rest = 5, heavy = 0, waits: number[] = [];
-      // Counting frames is not enough in a browser: it accepts more than it can finish. So this looks at the drawing time.
+      let open = !WEB, waiting = 0, rest = 5, heavy = 0, drawn = 0, missed = 0, spent = 0, before = 1, fixed = false;
+      // The time until a frame is reported ready says little: Safari needs 10 ms for that even with a tiny picture.
+      // So this counts the frames that could not start because the chip was still busy.
       const judge = (dt: number) => {
         if (dt > 0.2) rest = REST;
-        if (!warm || rest > 0) { if (warm) rest--; waits = []; return; }
-        if (waits.length < (open ? 40 : 15)) return;
-        const middle = waits.sort((a, b) => a - b)[waits.length >> 1];
-        waits = [];
-        const tooSlow = middle > (open ? HEAVY.later : HEAVY.start);
-        const lower = tooSlow && level < quality.length - 1;
+        if (!warm || rest > 0) { if (warm) rest--; drawn = missed = spent = 0; return; }
+        drawn++; spent += dt;
+        if (drawn < (open ? 40 : 20)) return;
+        const miss = missed / (missed + drawn), slowNow = spent / drawn > 0.03;
+        drawn = missed = spent = 0;
+        const tooSlow = miss > HEAVY, lower = tooSlow && !fixed && level < quality.length - 1;
+        // Fewer pixels do not help when something else slows the browser down. Then the sharp picture comes back.
+        if (tooSlow && !fixed && level > 0 && miss > before * 0.85) { level--; fixed = true; if (open) return; }
         if (!open) {
           // The right quality is found behind the opening screen.
-          if (lower) level++; else { open = true; onReady(); }
+          if (lower && !fixed) { level++; before = miss; } else { open = true; onReady(); }
           return;
         }
-        heavy = tooSlow ? heavy + (middle > 30 ? 4 : 1) : 0;
-        if (heavy >= 4 && lower) { level++; heavy = 0; }
+        heavy = tooSlow ? heavy + (slowNow ? 4 : 1) : 0;
+        if (heavy >= 4 && lower) { level++; heavy = 0; before = miss; }
       };
 
       const frame = (now: number) => {
         if (!alive) return;
         // 60 steady frames look smoother than 120 uneven ones. And browsers let unfinished frames pile up,
         // which makes everything late and uneven: two are enough.
-        if (now - last < 12 || waiting >= 2) { nextFrame(frame); return; }
+        if (now - last < 12) { nextFrame(frame); return; }
+        if (waiting >= 2) { missed++; nextFrame(frame); return; }
         const dt = last ? (now - last) / 1000 : 1 / 60;
         last = now;
         if (WEB) judge(dt);
@@ -93,9 +96,8 @@ export function Globe({ onReady, onPlay, onError }: Props) {
         if (!renderer.has(s.world)) s.show(0);
         renderer.frame(s, ctx.getCurrentTexture().createView(), pw, ph, quality[level][1]);
         if (WEB) {
-          const sent = performance.now();
           waiting++;
-          device.queue.onSubmittedWorkDone().then(() => { waiting--; waits.push(performance.now() - sent); });
+          device.queue.onSubmittedWorkDone().then(() => { waiting--; });
         } else ctx.present();
         feel.wind(s.uniforms[4 * 4 - 1] * 0.8 + Math.max(s.uniforms[9 * 4 + 3] - 0.25, 0) * 0.5);
         nextFrame(frame);
