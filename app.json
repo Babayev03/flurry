@@ -50,9 +50,6 @@
         }
       ],
       "expo-asset"
-    ],
-    "experiments": {
-      "baseUrl": "/flurry"
-    }
+    ]
   }
 }

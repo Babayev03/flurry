@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npx expo export -p web
+        env:
+          BASE_URL: /flurry
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
